@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mirror">
+<link rel="manifest" href="manifest.json">
+<title>Mirror — Daily Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--surface:#111;--surface2:#181818;--border:#222;--border2:#2a2a2a;--text:#f0f0f0;--muted:#666;--muted2:#444;--green:#00e676;--green-dim:rgba(0,230,118,0.1);--green-mid:rgba(0,230,118,0.25);--red:#ff4444;--red-dim:rgba(255,68,68,0.1);--amber:#ffaa00;--amber-dim:rgba(255,170,0,0.1);--purple:#a78bfa;--purple-dim:rgba(167,139,250,0.1);--blue:#60a5fa;--r:12px;--rs:8px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;display:flex;flex-direction:column}
+.mono{font-family:'DM Mono',monospace}
+/* App shell */
+#app{flex:1;display:flex;flex-direction:column;max-width:480px;margin:0 auto;width:100%;overflow:hidden}
+/* Header */
+.hdr{padding:env(safe-area-inset-top,1rem) 1.25rem 0.75rem;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+.hdr-top{display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:20px;font-weight:800;letter-spacing:-0.5px}
+.logo span{color:var(--green)}
+.date-pill{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);background:var(--surface);border:1px solid var(--border);padding:3px 9px;border-radius:99px}
+.streak-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.streak-lbl{font-size:12px;font-weight:600;color:var(--green);font-family:'DM Mono',monospace;min-width:80px}
+.sdots{display:flex;gap:3px}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--border2)}
+.sdot.on{background:var(--green)}
+.sdot.partial{background:var(--amber)}
+/* Tabs */
+.tabs{display:flex;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{flex:1;font-size:12px;font-weight:700;padding:0.65rem 0;background:none;border:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;letter-spacing:0.04em;text-transform:uppercase;transition:color 0.15s,border-color 0.15s}
+.tab.active{color:var(--text);border-bottom-color:var(--green)}
+/* Pages */
+.pages{flex:1;overflow:hidden;position:relative}
+.page{position:absolute;inset:0;overflow-y:auto;padding:1.25rem;display:none;-webkit-overflow-scrolling:touch}
+.page.active{display:block}
+/* Metrics */
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.25rem}
+.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:0.85rem}
+.mc-val{font-size:26px;font-weight:800;font-family:'DM Mono',monospace;letter-spacing:-1px;line-height:1}
+.mc-val.g{color:var(--green)}.mc-val.a{color:var(--amber)}.mc-val.r{color:var(--red)}
+.mc-lbl{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:0.05em}
+/* Loading */
+.loading{display:flex;align-items:center;justify-content:center;height:100px;color:var(--muted);font-size:13px;font-family:'DM Mono',monospace}
+/* Already logged banner */
+.al-banner{background:var(--green-dim);border:1px solid var(--green);border-radius:var(--r);padding:0.85rem 1rem;margin-bottom:1.25rem}
+.al-title{font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:0.05em}
+.al-sub{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:3px}
+/* Form */
+.fb{margin-bottom:1.25rem}
+.fq{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid var(--border2);background:var(--surface);color:var(--muted);cursor:pointer;transition:all 0.15s;font-family:'Syne',sans-serif;letter-spacing:0.02em}
+.chip.sg{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+.chip.sr{background:var(--red-dim);border-color:var(--red);color:var(--red)}
+.chip.sa{background:var(--amber-dim);border-color:var(--amber);color:var(--amber)}
+.chip.sp{background:var(--purple-dim);border-color:var(--purple);color:var(--purple)}
+.partial-row{display:none;align-items:center;gap:8px;margin-top:8px}
+.partial-row.show{display:flex}
+.partial-row input{background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:'DM Mono',monospace;font-size:14px;padding:7px 10px;border-radius:var(--rs);width:80px;outline:none}
+.partial-row input:focus{border-color:var(--muted)}
+.partial-row span{font-size:12px;color:var(--muted)}
+.submit{width:100%;padding:13px;background:var(--green);color:#000;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;border:none;border-radius:var(--r);cursor:pointer;letter-spacing:0.06em;text-transform:uppercase;transition:opacity 0.2s;margin-top:0.25rem}
+.submit:active{opacity:0.8;transform:scale(0.98)}
+/* Analytics */
+.sec-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.85rem}
+.mirror-big{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;text-align:center;margin-bottom:1.25rem}
+.mirror-pct{font-size:52px;font-weight:800;font-family:'DM Mono',monospace;letter-spacing:-3px;line-height:1}
+.mirror-sub{font-size:10px;color:var(--muted);margin-top:5px;text-transform:uppercase;letter-spacing:0.08em}
+.cal-names{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px}
+.cal-dn{font-size:9px;color:var(--muted);text-align:center;font-family:'DM Mono',monospace}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cc{aspect-ratio:1;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'DM Mono',monospace;color:var(--muted2);background:var(--surface);border:1px solid var(--border)}
+.cc.done{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+.cc.missed{background:var(--red-dim);border-color:var(--red);color:var(--red)}
+.cc.today{border-color:var(--amber);color:var(--amber)}
+.cc.done.today{border-color:var(--green);color:var(--green)}
+.cc.empty{background:none;border-color:transparent}
+.divider{height:1px;background:var(--border);margin:1.25rem 0}
+.bar-item{margin-bottom:10px}
+.bar-meta{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.bar-name{color:var(--text);font-weight:600}
+.bar-count{color:var(--muted);font-family:'DM Mono',monospace}
+.bar-track{height:5px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px}
+.wk-item{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.wk-lbl{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;min-width:58px}
+.wk-track{flex:1;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.wk-fill{height:100%;border-radius:99px}
+.wk-cnt{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;min-width:24px;text-align:right}
+/* Log */
+.log-entry{border-bottom:1px solid var(--border);padding:10px 0;display:flex;gap:10px}
+.log-entry:last-child{border-bottom:none}
+.log-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.log-date{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);min-width:46px;padding-top:2px}
+.log-main{font-size:12px;font-weight:600;color:var(--text)}
+.log-sub{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px}
+/* Toast */
+.toast{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 1.5rem);left:50%;transform:translateX(-50%) translateY(12px);background:var(--green);color:#000;font-size:12px;font-weight:800;padding:9px 18px;border-radius:99px;opacity:0;transition:all 0.25s;pointer-events:none;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Setup screen */
+.setup{padding:2rem 1.25rem;text-align:center}
+.setup h2{font-size:20px;font-weight:800;margin-bottom:0.5rem}
+.setup p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:1.5rem}
+.setup input{width:100%;background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:'DM Mono',monospace;font-size:12px;padding:10px 12px;border-radius:var(--rs);outline:none;margin-bottom:8px}
+.setup input:focus{border-color:var(--muted)}
+.setup-btn{width:100%;padding:12px;background:var(--green);color:#000;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;border:none;border-radius:var(--r);cursor:pointer;letter-spacing:0.06em;text-transform:uppercase}
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:12px}
+.form-disabled{opacity:0.35;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="logo">mirror<span>.</span></div>
+      <div class="date-pill mono" id="date-badge"></div>
+    </div>
+    <div class="streak-row">
+      <div class="streak-lbl" id="streak-lbl">0 day streak</div>
+      <div class="sdots" id="sdots"></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('checkin')">Check-in</button>
+    <button class="tab" onclick="switchTab('analytics')">Analytics</button>
+    <button class="tab" onclick="switchTab('log')">Log</button>
+  </div>
+  <div class="pages">
+
+    <!-- CHECK-IN -->
+    <div class="page active" id="page-checkin">
+      <div class="metrics">
+        <div class="mc"><div class="mc-val g" id="m-streak">—</div><div class="mc-lbl">Day streak</div></div>
+        <div class="mc"><div class="mc-val a" id="m-week">—</div><div class="mc-lbl">This week</div></div>
+        <div class="mc"><div class="mc-val" id="m-sessions">—</div><div class="mc-lbl">Sessions</div></div>
+        <div class="mc"><div class="mc-val g" id="m-mirror">—</div><div class="mc-lbl">Mirror avg</div></div>
+      </div>
+      <div id="al-banner" class="al-banner" style="display:none">
+        <div class="al-title">Already logged today</div>
+        <div class="al-sub" id="al-detail"></div>
+      </div>
+      <div id="form-wrap">
+        <div class="fb">
+          <div class="fq">Energy going in</div>
+          <div class="chips">
+            <button class="chip" onclick="pick(this,'mood','low','sr')">Low</button>
+            <button class="chip" onclick="pick(this,'mood','medium','sa')">Medium</button>
+            <button class="chip" onclick="pick(this,'mood','high','sg')">High</button>
+          </div>
+        </div>
+        <div class="fb">
+          <div class="fq">Did the 2-hour session happen?</div>
+          <div class="chips">
+            <button class="chip" onclick="pickSess(this,true)">Yes — full</button>
+            <button class="chip" onclick="pickSess(this,false)">No — partial</button>
+          </div>
+          <div class="partial-row" id="partial-row">
+            <input type="number" id="pmins" min="1" max="119" placeholder="45"/>
+            <span>minutes</span>
+          </div>
+        </div>
+        <div class="fb">
+          <div class="fq">What did I work on?</div>
+          <div class="chips">
+            <button class="chip" onclick="togSkill(this,'DSA')">DSA</button>
+            <button class="chip" onclick="togSkill(this,'Spring Boot')">Spring Boot</button>
+            <button class="chip" onclick="togSkill(this,'RAG project')">RAG project</button>
+            <button class="chip" onclick="togSkill(this,'Java depth')">Java depth</button>
+            <button class="chip" onclick="togSkill(this,'System design')">System design</button>
+          </div>
+        </div>
+        <div class="fb">
+          <div class="fq">Mirror check — did I become that person today?</div>
+          <div class="chips">
+            <button class="chip" onclick="pick(this,'mirror',true,'sg')">Yes</button>
+            <button class="chip" onclick="pick(this,'mirror',false,'sr')">No</button>
+          </div>
+        </div>
+        <button class="submit" onclick="submitLog()">Log today</button>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-analytics">
+      <div class="mirror-big">
+        <div class="mirror-pct" id="a-pct">—</div>
+        <div class="mirror-sub">Mirror yes rate</div>
+      </div>
+      <div class="sec-title">This month</div>
+      <div class="cal-names">
+        <div class="cal-dn">M</div><div class="cal-dn">T</div><div class="cal-dn">W</div>
+        <div class="cal-dn">T</div><div class="cal-dn">F</div><div class="cal-dn">S</div><div class="cal-dn">S</div>
+      </div>
+      <div class="cal-grid" id="cal"></div>
+      <div class="divider"></div>
+      <div class="sec-title">Weekly consistency</div>
+      <div id="wk-bars"></div>
+      <div class="divider"></div>
+      <div class="sec-title">Skill breakdown</div>
+      <div id="skill-bars"><div class="empty">No data yet.</div></div>
+      <div class="divider"></div>
+      <div class="metrics">
+        <div class="mc"><div class="mc-val g" id="a-yes">0</div><div class="mc-lbl">Mirror yes</div></div>
+        <div class="mc"><div class="mc-val r" id="a-no">0</div><div class="mc-lbl">Mirror no</div></div>
+        <div class="mc"><div class="mc-val a" id="a-hi">0</div><div class="mc-lbl">High energy</div></div>
+        <div class="mc"><div class="mc-val" id="a-avg">0m</div><div class="mc-lbl">Avg session</div></div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="page" id="page-log">
+      <div id="log-list"><div class="empty">No entries yet.</div></div>
+    </div>
+
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, doc, setDoc, getDocs, collection, orderBy, query } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyCzE-Pr58mM3xAUopbgLiGSp8AsEaNnz1E",
+  authDomain: "mirror-tracker.firebaseapp.com",
+  projectId: "mirror-tracker",
+  storageBucket: "mirror-tracker.firebasestorage.app",
+  messagingSenderId: "371462097702",
+  appId: "1:371462097702:web:1a3a0661b81b509bb58fe7"
+};
+// ─────────────────────────────────────────────────────────────────────────────
+
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+
+const SKILL_COLORS = {DSA:'#00e676','Spring Boot':'#a78bfa','RAG project':'#fb923c','Java depth':'#60a5fa','System design':'#888'};
+let logs = [];
+let state = {mood:null,session:null,mirror:null,skills:[]};
+
+function toDay(d){ return d.toISOString().split('T')[0]; }
+function today(){ return toDay(new Date()); }
+
+async function loadLogs(){
+  try {
+    const q = query(collection(db,'logs'), orderBy('date','desc'));
+    const snap = await getDocs(q);
+    logs = snap.docs.map(d=>d.data());
+    updateAll();
+  } catch(e){ console.error(e); toast('Error loading data'); }
+}
+
+async function saveLog(entry){
+  await setDoc(doc(db,'logs',entry.date), entry);
+}
+
+window.pick = function(el,field,val,cls){
+  el.parentElement.querySelectorAll('.chip').forEach(b=>b.className='chip');
+  el.classList.add(cls);
+  state[field]=val;
+};
+
+window.pickSess = function(el,val){
+  el.parentElement.querySelectorAll('.chip').forEach(b=>b.className='chip');
+  el.classList.add(val?'sg':'sa');
+  state.session=val;
+  document.getElementById('partial-row').className='partial-row'+(val?'':' show');
+};
+
+window.togSkill = function(el,v){
+  const i=state.skills.indexOf(v);
+  if(i>-1){state.skills.splice(i,1);el.className='chip';}
+  else{state.skills.push(v);el.classList.add('sp');}
+};
+
+window.submitLog = async function(){
+  if(state.mood===null||state.session===null||state.mirror===null){
+    toast('Fill in all fields first'); return;
+  }
+  const mins = state.session?120:(parseInt(document.getElementById('pmins').value)||20);
+  const entry={date:today(),mood:state.mood,session:state.session,mirror:state.mirror,skills:state.skills.slice(),mins,ts:Date.now()};
+  const idx=logs.findIndex(l=>l.date===entry.date);
+  if(idx>-1)logs[idx]=entry; else logs.unshift(entry);
+  await saveLog(entry);
+  updateAll();
+  toast(state.mirror?'Logged. Mirror says yes.':'Logged. Tomorrow is another shot.');
+  state={mood:null,session:null,mirror:null,skills:[]};
+  document.querySelectorAll('#form-wrap .chip').forEach(b=>b.className='chip');
+  document.getElementById('partial-row').className='partial-row';
+  document.getElementById('pmins').value='';
+};
+
+function getStreak(){
+  const done=logs.filter(l=>l.session).map(l=>l.date).sort().reverse();
+  if(!done.length)return 0;
+  let streak=0;
+  const now=new Date();now.setHours(0,0,0,0);
+  for(let i=0;i<done.length;i++){
+    const d=new Date(done[i]);d.setHours(0,0,0,0);
+    const diff=Math.round((now-d)/86400000);
+    if(diff===i||diff===i+1)streak++; else break;
+  }
+  return streak;
+}
+
+function getWeekPct(){
+  const now=new Date();now.setHours(0,0,0,0);
+  let done=0;
+  for(let i=0;i<7;i++){
+    const d=new Date(now);d.setDate(d.getDate()-i);
+    const ds=toDay(d);
+    if(logs.find(l=>l.date===ds&&l.session))done++;
+  }
+  return Math.round((done/7)*100);
+}
+
+function updateAll(){
+  const t=today();
+  const streak=getStreak();
+  const weekPct=getWeekPct();
+  const sessions=logs.filter(l=>l.session).length;
+  const mYes=logs.filter(l=>l.mirror).length;
+  const mPct=logs.length?Math.round((mYes/logs.length)*100):null;
+
+  document.getElementById('m-streak').textContent=streak;
+  document.getElementById('m-week').textContent=weekPct+'%';
+  document.getElementById('m-sessions').textContent=sessions;
+  document.getElementById('m-mirror').textContent=mPct!==null?mPct+'%':'—';
+  document.getElementById('streak-lbl').textContent=streak+' day streak';
+
+  const now=new Date();
+  document.getElementById('date-badge').textContent=now.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+
+  let dotsHtml='';
+  for(let i=6;i>=0;i--){
+    const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
+    const ds=toDay(d);
+    const has=logs.find(l=>l.date===ds&&l.session);
+    const isToday=ds===t;
+    dotsHtml+=`<div class="sdot${has?' on':isToday?' partial':''}"></div>`;
+  }
+  document.getElementById('sdots').innerHTML=dotsHtml;
+
+  const todayEntry=logs.find(l=>l.date===t);
+  const banner=document.getElementById('al-banner');
+  const formWrap=document.getElementById('form-wrap');
+  if(todayEntry){
+    banner.style.display='block';
+    document.getElementById('al-detail').textContent=`${todayEntry.session?'Full 2hr':todayEntry.mins+'min'} · ${todayEntry.mood} energy · mirror: ${todayEntry.mirror?'yes':'no'}${todayEntry.skills.length?' · '+todayEntry.skills.join(', '):''}`;
+    formWrap.className='form-disabled';
+  } else {
+    banner.style.display='none';
+    formWrap.className='';
+  }
+}
+
+function renderAnalytics(){
+  const t=today();
+  const now=new Date();now.setHours(0,0,0,0);
+  const mYes=logs.filter(l=>l.mirror).length;
+  const mPct=logs.length?Math.round((mYes/logs.length)*100):null;
+  const pctEl=document.getElementById('a-pct');
+  pctEl.textContent=mPct!==null?mPct+'%':'—';
+  pctEl.style.color=mPct>=70?'var(--green)':mPct>=40?'var(--amber)':'var(--red)';
+
+  const yr=now.getFullYear(),mo=now.getMonth();
+  const firstDow=(new Date(yr,mo,1).getDay()+6)%7;
+  const dim=new Date(yr,mo+1,0).getDate();
+  let calHtml='';
+  for(let i=0;i<firstDow;i++)calHtml+='<div class="cc empty"></div>';
+  for(let d=1;d<=dim;d++){
+    const ds=toDay(new Date(yr,mo,d));
+    const entry=logs.find(l=>l.date===ds);
+    let cls='cc';
+    if(entry&&entry.session)cls+=' done';
+    else if(ds<t&&entry)cls+=' missed';
+    if(ds===t)cls+=' today';
+    calHtml+=`<div class="${cls}">${d}</div>`;
+  }
+  document.getElementById('cal').innerHTML=calHtml;
+
+  let wkHtml='';
+  for(let w=3;w>=0;w--){
+    let wd=0;
+    for(let dw=0;dw<7;dw++){
+      const dd=new Date(now);dd.setDate(dd.getDate()-(w*7+dw));
+      if(logs.find(l=>l.date===toDay(dd)&&l.session))wd++;
+    }
+    const wp=Math.round((wd/7)*100);
+    const wc=wp>=70?'var(--green)':wp>=40?'var(--amber)':'var(--red)';
+    const wl=w===0?'This week':w===1?'Last week':'Week -'+w;
+    wkHtml+=`<div class="wk-item"><div class="wk-lbl">${wl}</div><div class="wk-track"><div class="wk-fill" style="width:${wp}%;background:${wc}"></div></div><div class="wk-cnt">${wd}/7</div></div>`;
+  }
+  document.getElementById('wk-bars').innerHTML=wkHtml;
+
+  const sc={};
+  logs.forEach(l=>(l.skills||[]).forEach(s=>sc[s]=(sc[s]||0)+1));
+  const tot=Object.values(sc).reduce((a,b)=>a+b,0)||1;
+  const sbHtml=Object.entries(sc).sort((a,b)=>b[1]-a[1]).map(([s,c])=>{
+    const pct=Math.round((c/tot)*100);
+    return `<div class="bar-item"><div class="bar-meta"><span class="bar-name">${s}</span><span class="bar-count">${c} sessions</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${SKILL_COLORS[s]||'#888'}"></div></div></div>`;
+  }).join('');
+  document.getElementById('skill-bars').innerHTML=sbHtml||'<div class="empty">No skill data yet.</div>';
+
+  document.getElementById('a-yes').textContent=mYes;
+  document.getElementById('a-no').textContent=logs.filter(l=>l.mirror===false).length;
+  document.getElementById('a-hi').textContent=logs.filter(l=>l.mood==='high').length;
+  const totalMins=logs.reduce((a,l)=>a+(l.mins||0),0);
+  document.getElementById('a-avg').textContent=logs.length?Math.round(totalMins/logs.length)+'m':'0m';
+}
+
+function renderLog(){
+  if(!logs.length){document.getElementById('log-list').innerHTML='<div class="empty">No entries yet.</div>';return;}
+  const html=logs.slice(0,40).map(l=>{
+    const dc=l.mirror?'var(--green)':'var(--red)';
+    const sk=(l.skills||[]).join(', ')||'—';
+    const ds=new Date(l.date).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+    const ss=l.session?'Full 2hr':(l.mins+'min');
+    return `<div class="log-entry"><div class="log-date">${ds}</div><div class="log-dot" style="background:${dc}"></div><div><div class="log-main">${ss} · ${l.mood} energy</div><div class="log-sub">${sk}</div></div></div>`;
+  }).join('');
+  document.getElementById('log-list').innerHTML=html;
+}
+
+window.switchTab = function(t){
+  ['checkin','analytics','log'].forEach(id=>{
+    document.getElementById('page-'+id).className='page'+(id===t?' active':'');
+  });
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',['checkin','analytics','log'][i]===t);
+  });
+  if(t==='analytics')renderAnalytics();
+  if(t==='log')renderLog();
+};
+
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+loadLogs();
+</script>
+</body>
+</html>
